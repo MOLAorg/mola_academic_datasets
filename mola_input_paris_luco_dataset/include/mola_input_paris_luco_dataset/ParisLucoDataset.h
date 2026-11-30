@@ -118,7 +118,6 @@ class ParisLucoDataset : public RawDataSourceBase, public OfflineDatasetSource, 
     auto lck       = mrpt::lockHelper(dataset_ui_mtx_);
     teleport_here_ = timestep;
   }
-#if defined(MOLA_KERNEL_DATASET_UI_HAS_TIME)
   std::optional<double> datasetUI_time() const override
   {
     auto lck = mrpt::lockHelper(dataset_ui_mtx_);
@@ -132,7 +131,6 @@ class ParisLucoDataset : public RawDataSourceBase, public OfflineDatasetSource, 
     }
     return lst_timestamps_.back() - lst_timestamps_.front();
   }
-#endif
 
  protected:
   // See docs in base class
