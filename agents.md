@@ -123,6 +123,4 @@ Dataset path and sequence are set via YAML variables, e.g.:
 Last checked 2026-11-30, against the binary sync of humble, jazzy, kilted (active until its EOL is
 announced) and lyrical, and rosdistro for rolling (no synced binaries for its platform yet).
 
-| Gate | Used in | Provided by | First version | Added | In all active distros |
-|---|---|---|---|---|---|
-| `MOLA_KERNEL_DATASET_UI_HAS_TIME` | the dataset headers of `mola_input_{kitti,kitti360,euroc,mulran,paris_luco}_dataset` | mola_kernel | 3.2.1 | 2026-08-29 | yes: ready to remove |
+None.

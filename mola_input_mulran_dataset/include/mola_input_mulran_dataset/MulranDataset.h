@@ -142,7 +142,6 @@ class MulranDataset : public RawDataSourceBase, public OfflineDatasetSource, pub
     auto lck       = mrpt::lockHelper(dataset_ui_mtx_);
     teleport_here_ = timestep;
   }
-#if defined(MOLA_KERNEL_DATASET_UI_HAS_TIME)
   std::optional<double> datasetUI_time() const override
   {
     auto lck = mrpt::lockHelper(dataset_ui_mtx_);
@@ -156,7 +155,6 @@ class MulranDataset : public RawDataSourceBase, public OfflineDatasetSource, pub
     }
     return datasetEntries_.rbegin()->first - datasetEntries_.begin()->first;
   }
-#endif
 
  protected:
   // See docs in base class
