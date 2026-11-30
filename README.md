@@ -87,7 +87,7 @@ cmake --build build
 ## Dependencies
 
 - [MOLA core](https://github.com/MOLAorg/mola) (`mola_kernel`, `mola_yaml`, etc.)
-- [MRPT](https://github.com/MRPT/mrpt) ≥ 2.15.0
+- [MRPT](https://github.com/MRPT/mrpt) 3.x (`mrpt3` in ROS 2; MRPT 2.x is not supported)
 - ROS 2 Humble / Jazzy / Rolling (optional, for ROS 2 integration)
 
 ## Individual package build status

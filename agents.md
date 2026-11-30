@@ -89,7 +89,7 @@ kitti_metrics_eval/            # KITTI benchmark evaluation CLI tools
 | Dependency | Purpose |
 |------------|---------|
 | **mola_kernel** | `RawDataSourceBase`, `OfflineDatasetSource` interfaces |
-| **MRPT** (≥2.1.0) | Observation types, poses, serialization |
+| **MRPT** (3.x, rosdistro `mrpt3`; 2.x is not supported) | Observation types, poses, serialization |
 | **mola_yaml** | YAML config parsing with variable expansion |
 
 ---
