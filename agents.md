@@ -44,11 +44,14 @@ kitti_metrics_eval/            # KITTI benchmark evaluation CLI tools
 ### `mola_input_kitti_dataset`
 - Reads KITTI odometry sequences (velodyne, stereo camera, ground-truth poses)
 - Key class: `KittiOdometryDataset` in `include/mola_input_kitti_dataset/`
-- Supports correction angle for LiDAR calibration
+- LiDAR elevation correction angle: param `vertical_angle_offset_deg`, else env
+  `MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG`, else 0.205 deg (`0` = points as recorded)
 
 ### `mola_input_kitti360_dataset`
 - Reads KITTI-360 sequences (panoramic LiDAR, cameras, IMU, GPS)
 - Key class: `Kitti360Dataset`
+- Same LiDAR elevation correction as KITTI: param `vertical_angle_offset_deg`, else env
+  `MOLA_KITTI360_VERTICAL_ANGLE_OFFSET_DEG`, else 0.205 deg
 
 ### `mola_input_euroc_dataset`
 - Reads EuRoC MAV sequences (stereo camera, IMU)

@@ -37,7 +37,9 @@
 #include <mrpt/system/filesystem.h>  //ASSERT_DIRECTORY_EXISTS_()
 
 #include <Eigen/Dense>
+#include <algorithm>
 #include <cmath>
+#include <sstream>
 
 using namespace mola;
 
@@ -134,6 +136,41 @@ void KittiOdometryDataset::initialize_rds(const Yaml& c)
     MRPT_LOG_WARN(
         "MOLA_PUBLISH_GROUND_TRUTH=false: the reference trajectory will NOT be published as an "
         "observation. It is still available offline via datasetGetGroundTruthTrajectory().");
+  }
+
+  // Elevation correction of LiDAR points [degrees]. An explicit YAML entry
+  // takes precedence over the environment variable, which allows changing it
+  // in applications that build this configuration internally.
+  {
+    const auto envValue = mrpt::get_env<std::string>("MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG");
+    // With no setting, the member is left untouched: it holds the default,
+    // unless it was changed programmatically before initialize().
+    const bool isDefault =
+        VERTICAL_ANGLE_OFFSET == mrpt::DEG2RAD(DEFAULT_VERTICAL_ANGLE_OFFSET_DEG);
+    const char* source = isDefault ? "default" : "member";
+    if (cfg.has("vertical_angle_offset_deg"))
+    {
+      VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(cfg["vertical_angle_offset_deg"].as<double>());
+      source                = "yaml";
+    }
+    else if (!envValue.empty())
+    {
+      // The whole string must be a number: a partially parsed value would
+      // silently select a different correction.
+      std::istringstream ss(envValue);
+      double             offsetDeg = 0;
+      if (!(ss >> offsetDeg) || !(ss >> std::ws).eof())
+      {
+        THROW_EXCEPTION_FMT(
+            "Invalid value of MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG: '%s'", envValue.c_str());
+      }
+      VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(offsetDeg);
+      source                = "environment";
+    }
+    ASSERT_(std::isfinite(VERTICAL_ANGLE_OFFSET));
+    MRPT_LOG_INFO_STREAM(
+        "vertical_angle_offset_deg=" << mrpt::RAD2DEG(VERTICAL_ANGLE_OFFSET)
+                                     << " (source: " << source << ")");
   }
 
   for (unsigned int i = 0; i < 4; i++)
@@ -640,8 +677,9 @@ void KittiOdometryDataset::load_lidar(timestep_t step) const
       // intensity comes normalized [0,1]
       const float ptInt = (*Is)[i];
 
+      // The ratio is clamped: asin() is not defined for steeper points.
       const float range_xy = std::sqrt(mrpt::square(xs[i]) + mrpt::square(ys[i]));
-      const float pitch    = std::asin(zs[i] / range_xy);
+      const float pitch    = std::asin(std::clamp(zs[i] / range_xy, -1.0f, 1.0f));
       const float yaw      = std::atan2(ys[i], xs[i]);
 
       float     proj_y = (pitch + abs(fov_down)) / fov;  // in[0.0, 1.0]
