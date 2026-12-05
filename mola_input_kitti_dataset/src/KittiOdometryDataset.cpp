@@ -38,6 +38,7 @@
 
 #include <Eigen/Dense>
 #include <cmath>
+#include <sstream>
 
 using namespace mola;
 
@@ -140,23 +141,35 @@ void KittiOdometryDataset::initialize_rds(const Yaml& c)
   // takes precedence over the environment variable, which allows changing it
   // in applications that build this configuration internally.
   {
-    const auto  envValue  = mrpt::get_env<std::string>("MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG");
-    double      offsetDeg = DEFAULT_VERTICAL_ANGLE_OFFSET_DEG;
-    const char* source    = "default";
+    const auto envValue = mrpt::get_env<std::string>("MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG");
+    // With no setting, the member is left untouched: it holds the default,
+    // unless it was changed programmatically before initialize().
+    const bool isDefault =
+        VERTICAL_ANGLE_OFFSET == mrpt::DEG2RAD(DEFAULT_VERTICAL_ANGLE_OFFSET_DEG);
+    const char* source = isDefault ? "default" : "member";
     if (cfg.has("vertical_angle_offset_deg"))
     {
-      offsetDeg             = cfg["vertical_angle_offset_deg"].as<double>();
+      VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(cfg["vertical_angle_offset_deg"].as<double>());
       source                = "yaml";
-      VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(offsetDeg);
     }
     else if (!envValue.empty())
     {
-      offsetDeg             = mrpt::from_string<double>(envValue);
-      source                = "environment";
+      // The whole string must be a number: a partially parsed value would
+      // silently select a different correction.
+      std::istringstream ss(envValue);
+      double             offsetDeg = 0;
+      if (!(ss >> offsetDeg) || !(ss >> std::ws).eof())
+      {
+        THROW_EXCEPTION_FMT(
+            "Invalid value of MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG: '%s'", envValue.c_str());
+      }
       VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(offsetDeg);
+      source                = "environment";
     }
+    ASSERT_(std::isfinite(VERTICAL_ANGLE_OFFSET));
     MRPT_LOG_INFO_STREAM(
-        "vertical_angle_offset_deg=" << offsetDeg << " (source: " << source << ")");
+        "vertical_angle_offset_deg=" << mrpt::RAD2DEG(VERTICAL_ANGLE_OFFSET)
+                                     << " (source: " << source << ")");
   }
 
   for (unsigned int i = 0; i < 4; i++)

@@ -99,9 +99,11 @@ namespace mola
  *   useful for applications that build this module configuration internally.
  * - The default, 0.205 degrees.
  *
- * Use `0` to get the points as recorded. The value in use and its source are
- * logged at initialization as `vertical_angle_offset_deg=<value> (source:
- * default|environment|yaml)`.
+ * Use `0` to get the points as recorded. An environment value that is not a
+ * number is an error. The value in use and its source are logged at
+ * initialization as `vertical_angle_offset_deg=<value> (source:
+ * default|environment|yaml)`; the source is `member` if the public member was
+ * changed before initialization and none of the above is given.
  *
  * \ingroup mola_input_kitti_dataset_grp */
 class KittiOdometryDataset : public RawDataSourceBase,
