@@ -249,6 +249,29 @@ void Kitti360Dataset::initialize_rds(const Yaml& c)
         "observation. It is still available offline via datasetGetGroundTruthTrajectory().");
   }
 
+  // Elevation correction of LiDAR points [degrees]. An explicit YAML entry
+  // takes precedence over the environment variable, which allows changing it
+  // in applications that build this configuration internally.
+  {
+    const auto  envValue  = mrpt::get_env<std::string>("MOLA_KITTI360_VERTICAL_ANGLE_OFFSET_DEG");
+    double      offsetDeg = DEFAULT_VERTICAL_ANGLE_OFFSET_DEG;
+    const char* source    = "default";
+    if (cfg.has("vertical_angle_offset_deg"))
+    {
+      offsetDeg             = cfg["vertical_angle_offset_deg"].as<double>();
+      source                = "yaml";
+      VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(offsetDeg);
+    }
+    else if (!envValue.empty())
+    {
+      offsetDeg             = mrpt::from_string<double>(envValue);
+      source                = "environment";
+      VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(offsetDeg);
+    }
+    MRPT_LOG_INFO_STREAM(
+        "vertical_angle_offset_deg=" << offsetDeg << " (source: " << source << ")");
+  }
+
   for (unsigned int i = 0; i < 4; i++)
   {
     publish_image_[i] =

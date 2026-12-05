@@ -90,6 +90,19 @@ namespace mola
  * - Example `base_dir`: `/mnt/storage/KITTI/` (normally read from
  *   environment variable `KITTI_BASE_DIR` in mola-cli launch files).
  *
+ * LiDAR points are lifted by a fixed elevation angle, an intrinsic calibration
+ * correction of this sensor (see "IMLS-SLAM: scan-to-model matching based on
+ * 3D data", JE Deschaud, 2018). The angle is taken from, in order of
+ * precedence:
+ * - The optional parameter `vertical_angle_offset_deg` [degrees].
+ * - The environment variable `MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG` [degrees],
+ *   useful for applications that build this module configuration internally.
+ * - The default, 0.205 degrees.
+ *
+ * Use `0` to get the points as recorded. The value in use and its source are
+ * logged at initialization as `vertical_angle_offset_deg=<value> (source:
+ * default|environment|yaml)`.
+ *
  * \ingroup mola_input_kitti_dataset_grp */
 class KittiOdometryDataset : public RawDataSourceBase,
                              public OfflineDatasetSource,
@@ -166,10 +179,17 @@ class KittiOdometryDataset : public RawDataSourceBase,
     return lst_timestamps_.back() - lst_timestamps_.front();
   }
 
-  /** See:
+  /** Default of the `vertical_angle_offset_deg` parameter [degrees]. See:
    *  "IMLS-SLAM: scan-to-model matching based on 3D data", JE Deschaud, 2018.
    */
-  double VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(0.205);
+  static constexpr double DEFAULT_VERTICAL_ANGLE_OFFSET_DEG = 0.205;
+
+  /** Elevation angle [radians] by which each LiDAR point is lifted.
+   * initialize() sets it from the `vertical_angle_offset_deg` parameter or the
+   * `MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG` environment variable, if present.
+   * It may also be overwritten afterwards.
+   */
+  double VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(DEFAULT_VERTICAL_ANGLE_OFFSET_DEG);
 
  protected:
   // See docs in base class
