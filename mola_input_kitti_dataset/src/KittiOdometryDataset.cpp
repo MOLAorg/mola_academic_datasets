@@ -37,6 +37,7 @@
 #include <mrpt/system/filesystem.h>  //ASSERT_DIRECTORY_EXISTS_()
 
 #include <Eigen/Dense>
+#include <algorithm>
 #include <cmath>
 #include <sstream>
 
@@ -676,8 +677,9 @@ void KittiOdometryDataset::load_lidar(timestep_t step) const
       // intensity comes normalized [0,1]
       const float ptInt = (*Is)[i];
 
+      // The ratio is clamped: asin() is not defined for steeper points.
       const float range_xy = std::sqrt(mrpt::square(xs[i]) + mrpt::square(ys[i]));
-      const float pitch    = std::asin(zs[i] / range_xy);
+      const float pitch    = std::asin(std::clamp(zs[i] / range_xy, -1.0f, 1.0f));
       const float yaw      = std::atan2(ys[i], xs[i]);
 
       float     proj_y = (pitch + abs(fov_down)) / fov;  // in[0.0, 1.0]
