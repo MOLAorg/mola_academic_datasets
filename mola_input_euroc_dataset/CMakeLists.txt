@@ -31,10 +31,11 @@ file(GLOB_RECURSE LIB_PUBLIC_HDRS include/*.h)
 mola_add_library(
   TARGET ${PROJECT_NAME}
   SOURCES ${LIB_SRCS} ${LIB_PUBLIC_HDRS}
-  PRIVATE_LINK_LIBRARIES
+  PUBLIC_LINK_LIBRARIES
     mola::mola_kernel
     mrpt::mrpt_obs
     mrpt::mrpt_math
+  PRIVATE_LINK_LIBRARIES
     Eigen3::Eigen
   CMAKE_DEPENDENCIES
     mola_kernel
