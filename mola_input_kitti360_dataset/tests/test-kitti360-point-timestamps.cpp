@@ -34,8 +34,11 @@ namespace fs = std::filesystem;
 constexpr double SWEEP_DURATION = 0.104;  // [s]
 constexpr size_t NUM_POINTS     = 360;
 
-/// Stamps of the synthetic scans [s]. There is a gap, as if some scans were missing.
-const std::vector<double> SCAN_STAMPS = {1.0, 1.104, 1.208, 2.704, 2.808, 2.912};
+/// Stamps of the synthetic scans [s]. There are gaps, as if some scans were missing.
+const std::vector<std::vector<double>> SCAN_STAMPS = {
+    {1.0, 1.104, 1.208, 2.704, 2.808, 2.912},
+    {1.0, 1.104, 1.312},
+};
 
 void write_text(const fs::path& file, const std::string& text)
 {
@@ -44,7 +47,7 @@ void write_text(const fs::path& file, const std::string& text)
   ASSERT_(f.good());
 }
 
-void create_dataset(const fs::path& root)
+void create_dataset(const fs::path& root, const std::vector<double>& scanStamps)
 {
   const auto lidarDir = root / "data_3d_raw" / "2013_05_28_drive_0003_sync" / "velodyne_points";
   fs::create_directories(lidarDir / "data");
@@ -70,10 +73,10 @@ void create_dataset(const fs::path& root)
   write_text(root / "calibration" / "perspective.txt", cameras);
 
   std::string stamps;
-  for (size_t i = 0; i < SCAN_STAMPS.size(); i++)
+  for (size_t i = 0; i < scanStamps.size(); i++)
   {
     char line[100];
-    std::snprintf(line, sizeof(line), "2013-05-28 08:46:%012.9f\n", SCAN_STAMPS[i]);
+    std::snprintf(line, sizeof(line), "2013-05-28 08:46:%012.9f\n", scanStamps[i]);
     stamps += line;
 
     // One point per degree, in the order of the original files: from the front, counterclockwise
@@ -97,7 +100,7 @@ void create_dataset(const fs::path& root)
   write_text(lidarDir / "timestamps.txt", stamps);
 }
 
-void test_point_timestamps(const fs::path& root)
+void test_point_timestamps(const fs::path& root, const size_t numScans)
 {
   mola::Kitti360Dataset dataset;
   dataset.initialize(mola::Yaml::FromText(
@@ -107,9 +110,9 @@ void test_point_timestamps(const fs::path& root)
       "'\n"
       "  sequence: '03'\n"));
 
-  ASSERT_EQUAL_(dataset.datasetSize(), SCAN_STAMPS.size());
+  ASSERT_EQUAL_(dataset.datasetSize(), numScans);
 
-  for (size_t step = 0; step < SCAN_STAMPS.size(); step++)
+  for (size_t step = 0; step < numScans; step++)
   {
     const auto obs =
         std::dynamic_pointer_cast<mrpt::obs::CObservationPointCloud>(dataset.getPointCloud(step));
@@ -142,8 +145,12 @@ int main()
   int ret = 0;
   try
   {
-    create_dataset(root);
-    test_point_timestamps(root);
+    for (size_t i = 0; i < SCAN_STAMPS.size(); i++)
+    {
+      const auto dir = root / std::to_string(i);
+      create_dataset(dir, SCAN_STAMPS[i]);
+      test_point_timestamps(dir, SCAN_STAMPS[i].size());
+    }
     std::cout << "Test passed.\n";
   }
   catch (const std::exception& e)

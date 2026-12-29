@@ -264,7 +264,6 @@ class Kitti360Dataset : public RawDataSourceBase, public OfflineDatasetSource, p
   mutable std::map<timestep_t, std::array<mrpt::obs::CObservation::Ptr, 4>> read_ahead_image_obs_;
 
   std::vector<double> lstLidarTimestamps_;
-  double              lidarSweepDuration_ = 0.1;  //!< Duration of one LiDAR turn [s]
   double              replay_time_{.0};
 
   mutable timestep_t    last_used_tim_index_ = 0;
