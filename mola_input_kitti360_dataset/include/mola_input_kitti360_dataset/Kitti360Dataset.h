@@ -45,7 +45,9 @@ namespace mola
  * - `lidar`: Velodyne 3D LIDAR. Published as mrpt::obs::CObservationPointCloud
  *    with X,Y,Z,I,T channels. The timestamp (T) channel is estimated from
  *    azimuth of points (if `generate_lidar_timestamps` param is `true`), with
- *    generated timestamps between [-0.05,+0.05] seconds.
+ *    generated timestamps between [-T,0] seconds, with T the duration of one
+ *    turn of the sensor (about 0.104 s). The observation timestamp is that of
+ *    the end of the turn.
  * - Ground truth poses
  *
  * The sequence to load is determined by the `sequence` parameter (e.g. via

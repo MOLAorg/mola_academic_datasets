@@ -40,6 +40,7 @@
 #include <mrpt/system/filesystem.h>  //ASSERT_DIRECTORY_EXISTS_()
 
 #include <Eigen/Dense>
+#include <algorithm>
 #include <cmath>
 #include <regex>
 #include <sstream>
@@ -129,6 +130,27 @@ std::vector<double> parseKitti360Timestamps(const std::string& fil)
   }
 
   return ts;
+}
+
+/** Duration of one LiDAR scan [s]. Each scan is one full turn of the sensor, so it lasts the time
+ * between consecutive scans. The median is robust against missing scans.
+ */
+double lidarSweepDuration(const std::vector<double>& scanStamps)
+{
+  if (scanStamps.size() < 2)
+  {
+    return 0.1;  // nominal value
+  }
+  std::vector<double> periods;
+  periods.reserve(scanStamps.size() - 1);
+  for (size_t i = 1; i < scanStamps.size(); i++)
+  {
+    periods.push_back(scanStamps[i] - scanStamps[i - 1]);
+  }
+  // The lower of the two middle values, since missing scans only make periods longer:
+  const auto itMedian = periods.begin() + (periods.size() - 1) / 2;
+  std::nth_element(periods.begin(), itMedian, periods.end());
+  return *itMedian;
 }
 
 }  // namespace
@@ -738,14 +760,18 @@ void Kitti360Dataset::load_lidar(timestep_t step) const
     auto ctx = newPts->prepareForInsertPointsFrom(*obs->pointcloud);
     ASSERT_(trgTs);
 
+    const auto sweepDuration = static_cast<float>(lidarSweepDuration(lstLidarTimestamps_));
+
     for (size_t i = 0; i < xs.size(); i++)
     {
       newPts->insertPointFrom(i, ctx);
 
       const auto  azimuth = std::atan2(ys[i], xs[i]);
-      const float ptTime  = -0.05f * (azimuth + M_PIf) / (2.0f * M_PIf);
-      (*trgTs).push_back(ptTime);
+      const float ptTime  = -sweepDuration * (azimuth + M_PIf) / (2.0f * M_PIf);
+      // insertPointFrom() already added a zero, since the source does not have this field:
+      trgTs->back() = ptTime;
     }
+    ASSERT_EQUAL_(trgTs->size(), newPts->size());
 
     obs->pointcloud = newPts;
   }
