@@ -2,6 +2,9 @@
 Changelog for package mola_input_euroc_dataset
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+
 3.2.0 (2026-12-29)
 ------------------
 * Merge pull request `#9 <https://github.com/MOLAorg/mola_academic_datasets/issues/9>`_ from MOLAorg/fix/exported-dependencies

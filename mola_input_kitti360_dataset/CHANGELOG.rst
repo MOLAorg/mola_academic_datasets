@@ -2,6 +2,12 @@
 Changelog for package mola_input_kitti_dataset
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Merge pull request `#10 <https://github.com/MOLAorg/mola_academic_datasets/issues/10>`_ from MOLAorg/fix/kitti360-sweep-duration
+  KITTI-360: fix the per-point LiDAR timestamps
+* Contributors: Jose Luis Blanco-Claraco
+
 3.2.0 (2026-12-29)
 ------------------
 * Merge pull request `#8 <https://github.com/MOLAorg/mola_academic_datasets/issues/8>`_ from MOLAorg/feat/kitti-vertical-angle-param
