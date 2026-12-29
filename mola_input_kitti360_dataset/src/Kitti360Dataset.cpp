@@ -40,6 +40,7 @@
 #include <mrpt/system/filesystem.h>  //ASSERT_DIRECTORY_EXISTS_()
 
 #include <Eigen/Dense>
+#include <algorithm>
 #include <cmath>
 #include <regex>
 #include <sstream>
@@ -303,6 +304,21 @@ void Kitti360Dataset::initialize_rds(const Yaml& c)
   lstLidarTimestamps_ = parseKitti360Timestamps(filLidarTimes);
 
   const auto nLidarStamps = lstLidarTimestamps_.size();
+
+  // Each scan is one full turn of the sensor, so it lasts the time between consecutive scans.
+  // The median is robust against missing scans:
+  if (nLidarStamps >= 2)
+  {
+    std::vector<double> periods;
+    periods.reserve(nLidarStamps - 1);
+    for (size_t i = 1; i < nLidarStamps; i++)
+    {
+      periods.push_back(lstLidarTimestamps_[i] - lstLidarTimestamps_[i - 1]);
+    }
+    const auto itMedian = periods.begin() + periods.size() / 2;
+    std::nth_element(periods.begin(), itMedian, periods.end());
+    lidarSweepDuration_ = *itMedian;
+  }
 
   lst_velodyne_basedir_ = mrpt::system::pathJoin({lidar_dir, "data"});
   build_list_files(lst_velodyne_basedir_, "bin", lst_velodyne_);
@@ -738,14 +754,19 @@ void Kitti360Dataset::load_lidar(timestep_t step) const
     auto ctx = newPts->prepareForInsertPointsFrom(*obs->pointcloud);
     ASSERT_(trgTs);
 
+    const auto sweepDuration = static_cast<float>(lidarSweepDuration_);
+
     for (size_t i = 0; i < xs.size(); i++)
     {
       newPts->insertPointFrom(i, ctx);
 
       const auto  azimuth = std::atan2(ys[i], xs[i]);
-      const float ptTime  = -0.05f * (azimuth + M_PIf) / (2.0f * M_PIf);
-      (*trgTs).push_back(ptTime);
+      const float ptTime  = -sweepDuration * (azimuth + M_PIf) / (2.0f * M_PIf);
+      // insertPointFrom() already added an entry for this field, which does not exist in the
+      // source:
+      trgTs->back() = ptTime;
     }
+    ASSERT_EQUAL_(trgTs->size(), newPts->size());
 
     obs->pointcloud = newPts;
   }

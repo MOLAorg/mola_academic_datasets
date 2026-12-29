@@ -40,3 +40,11 @@ mola_add_library(
   CMAKE_DEPENDENCIES
     mola_kernel
 )
+
+# -----------------------
+# define tests:
+option(BUILD_TESTING "Build unit tests" ON)
+if(BUILD_TESTING)
+  enable_testing()
+  add_subdirectory(tests)
+endif()

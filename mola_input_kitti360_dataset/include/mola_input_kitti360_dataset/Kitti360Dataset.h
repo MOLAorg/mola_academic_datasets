@@ -45,7 +45,9 @@ namespace mola
  * - `lidar`: Velodyne 3D LIDAR. Published as mrpt::obs::CObservationPointCloud
  *    with X,Y,Z,I,T channels. The timestamp (T) channel is estimated from
  *    azimuth of points (if `generate_lidar_timestamps` param is `true`), with
- *    generated timestamps between [-0.05,+0.05] seconds.
+ *    generated timestamps between [-T,0] seconds, with T the duration of one
+ *    turn of the sensor (about 0.104 s). The observation timestamp is that of
+ *    the end of the turn.
  * - Ground truth poses
  *
  * The sequence to load is determined by the `sequence` parameter (e.g. via
@@ -262,6 +264,7 @@ class Kitti360Dataset : public RawDataSourceBase, public OfflineDatasetSource, p
   mutable std::map<timestep_t, std::array<mrpt::obs::CObservation::Ptr, 4>> read_ahead_image_obs_;
 
   std::vector<double> lstLidarTimestamps_;
+  double              lidarSweepDuration_ = 0.1;  //!< Duration of one LiDAR turn [s]
   double              replay_time_{.0};
 
   mutable timestep_t    last_used_tim_index_ = 0;
