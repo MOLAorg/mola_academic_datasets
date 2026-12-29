@@ -2,6 +2,14 @@
 Changelog for package mola_input_euroc_dataset
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Merge pull request `#9 <https://github.com/MOLAorg/mola_academic_datasets/issues/9>`_ from MOLAorg/fix/exported-dependencies
+  mola_input_euroc_dataset: link the libraries its header uses PUBLIC
+* Merge pull request `#7 <https://github.com/MOLAorg/mola_academic_datasets/issues/7>`_ from MOLAorg/cleanup/compat-gates
+  Remove the MOLA_KERNEL_DATASET_UI_HAS_TIME gate
+* Contributors: Jose Luis Blanco-Claraco
+
 3.1.1 (2026-11-01)
 ------------------
 

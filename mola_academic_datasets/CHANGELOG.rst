@@ -2,6 +2,9 @@
 Changelog for package mola_academic_datasets
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+
 3.1.1 (2026-11-01)
 ------------------
 

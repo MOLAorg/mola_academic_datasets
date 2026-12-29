@@ -2,6 +2,14 @@
 Changelog for package mola_input_kitti_dataset
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Merge pull request `#8 <https://github.com/MOLAorg/mola_academic_datasets/issues/8>`_ from MOLAorg/feat/kitti-vertical-angle-param
+  KITTI, KITTI-360: configurable LiDAR vertical angle offset
+* Merge pull request `#7 <https://github.com/MOLAorg/mola_academic_datasets/issues/7>`_ from MOLAorg/cleanup/compat-gates
+  Remove the MOLA_KERNEL_DATASET_UI_HAS_TIME gate
+* Contributors: Jose Luis Blanco-Claraco
+
 3.1.1 (2026-11-01)
 ------------------
 
