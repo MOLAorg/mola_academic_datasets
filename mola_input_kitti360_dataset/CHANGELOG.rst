@@ -2,8 +2,8 @@
 Changelog for package mola_input_kitti_dataset
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+3.2.0 (2026-12-29)
+------------------
 * Merge pull request `#8 <https://github.com/MOLAorg/mola_academic_datasets/issues/8>`_ from MOLAorg/feat/kitti-vertical-angle-param
   KITTI, KITTI-360: configurable LiDAR vertical angle offset
 * Merge pull request `#7 <https://github.com/MOLAorg/mola_academic_datasets/issues/7>`_ from MOLAorg/cleanup/compat-gates
