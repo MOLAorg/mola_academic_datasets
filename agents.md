@@ -46,6 +46,9 @@ kitti_metrics_eval/            # KITTI benchmark evaluation CLI tools
 - Key class: `KittiOdometryDataset` in `include/mola_input_kitti_dataset/`
 - LiDAR elevation correction angle: param `vertical_angle_offset_deg`, else env
   `MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG`, else 0.205 deg (`0` = points as recorded)
+- Optional LiDAR azimuth correction `C*cos(az) + S*sin(az)`: params
+  `azimuth_correction_cos_deg` / `azimuth_correction_sin_deg`, else env
+  `MOLA_KITTI_AZIMUTH_CORRECTION_{COS,SIN}_DEG`, else 0 (disabled)
 
 ### `mola_input_kitti360_dataset`
 - Reads KITTI-360 sequences (panoramic LiDAR, cameras, IMU, GPS)
