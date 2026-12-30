@@ -105,6 +105,14 @@ namespace mola
  * default|environment|yaml)`; the source is `member` if the public member was
  * changed before initialization and none of the above is given.
  *
+ * The azimuth of the points can be corrected too, for an encoder error that
+ * repeats once per turn: `azimuth += C*cos(azimuth) + S*sin(azimuth)`. It is
+ * disabled by default (both terms are zero). The terms are set in the same way:
+ * - `C`: parameter `azimuth_correction_cos_deg`, or environment variable
+ *   `MOLA_KITTI_AZIMUTH_CORRECTION_COS_DEG` [degrees].
+ * - `S`: parameter `azimuth_correction_sin_deg`, or environment variable
+ *   `MOLA_KITTI_AZIMUTH_CORRECTION_SIN_DEG` [degrees].
+ *
  * \ingroup mola_input_kitti_dataset_grp */
 class KittiOdometryDataset : public RawDataSourceBase,
                              public OfflineDatasetSource,
@@ -192,6 +200,13 @@ class KittiOdometryDataset : public RawDataSourceBase,
    * It may also be overwritten afterwards.
    */
   double VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(DEFAULT_VERTICAL_ANGLE_OFFSET_DEG);
+
+  /** Terms [radians] of the azimuth correction, `C*cos(az) + S*sin(az)`.
+   * initialize() sets them from the parameters or the environment variables
+   * described above, if present. They may also be overwritten afterwards.
+   */
+  double AZIMUTH_CORRECTION_COS = 0;
+  double AZIMUTH_CORRECTION_SIN = 0;
 
  protected:
   // See docs in base class

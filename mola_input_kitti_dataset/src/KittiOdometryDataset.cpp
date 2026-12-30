@@ -95,6 +95,63 @@ void parse_calib_line(const std::string& line, Eigen::Matrix<double, 3, 4>& M)
   MRPT_TRY_END
 }
 
+/** Loads an angle given in degrees into `rad`. An explicit YAML entry takes
+ * precedence over the environment variable, which allows changing it in
+ * applications that build this configuration internally.
+ * \return Where the value comes from, for logging.
+ */
+std::string load_angle_deg(
+    const Yaml& cfg, const std::string& param, const std::string& envName, double defaultDeg,
+    double& rad)
+{
+  const auto  envValue = mrpt::get_env<std::string>(envName);
+  std::string source   = rad == mrpt::DEG2RAD(defaultDeg) ? "default" : "member";
+  if (cfg.has(param))
+  {
+    rad    = mrpt::DEG2RAD(cfg[param].as<double>());
+    source = "yaml";
+  }
+  else if (!envValue.empty())
+  {
+    // The whole string must be a number: a partially parsed value would
+    // silently select a different correction.
+    std::istringstream ss(envValue);
+    double             deg = 0;
+    if (!(ss >> deg) || !(ss >> std::ws).eof())
+    {
+      THROW_EXCEPTION_FMT("Invalid value of %s: '%s'", envName.c_str(), envValue.c_str());
+    }
+    rad    = mrpt::DEG2RAD(deg);
+    source = "environment";
+  }
+  ASSERT_(std::isfinite(rad));
+  return source;
+}
+
+/** Turns each point about the vertical axis by `c*cos(az) + s*sin(az)` radians,
+ * with `az` its azimuth. Range and elevation do not change.
+ */
+void correct_azimuth(mrpt::maps::CPointsMap& pc, double c, double s)
+{
+  const auto& xs = pc.getPointsBufferRef_x();
+  const auto& ys = pc.getPointsBufferRef_y();
+  const auto& zs = pc.getPointsBufferRef_z();
+  for (size_t i = 0; i < xs.size(); i++)
+  {
+    const double x    = xs[i];
+    const double y    = ys[i];
+    const double dist = std::hypot(x, y);
+    if (dist == 0)
+    {
+      continue;  // on the vertical axis: the azimuth is not defined
+    }
+    const double delta = (c * x + s * y) / dist;
+    const double cosD  = std::cos(delta);
+    const double sinD  = std::sin(delta);
+    pc.setPoint(i, {x * cosD - y * sinD, x * sinD + y * cosD, zs[i]});
+  }
+}
+
 }  // namespace
 
 void KittiOdometryDataset::initialize_rds(const Yaml& c)
@@ -138,40 +195,23 @@ void KittiOdometryDataset::initialize_rds(const Yaml& c)
         "observation. It is still available offline via datasetGetGroundTruthTrajectory().");
   }
 
-  // Elevation correction of LiDAR points [degrees]. An explicit YAML entry
-  // takes precedence over the environment variable, which allows changing it
-  // in applications that build this configuration internally.
+  // Calibration corrections of the LiDAR points. With no setting, each member is
+  // left untouched: it holds the default, unless it was changed
+  // programmatically before initialize().
+  const auto loadAngle = [&](const char* param, const char* envName, double defaultDeg, double& rad)
   {
-    const auto envValue = mrpt::get_env<std::string>("MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG");
-    // With no setting, the member is left untouched: it holds the default,
-    // unless it was changed programmatically before initialize().
-    const bool isDefault =
-        VERTICAL_ANGLE_OFFSET == mrpt::DEG2RAD(DEFAULT_VERTICAL_ANGLE_OFFSET_DEG);
-    const char* source = isDefault ? "default" : "member";
-    if (cfg.has("vertical_angle_offset_deg"))
-    {
-      VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(cfg["vertical_angle_offset_deg"].as<double>());
-      source                = "yaml";
-    }
-    else if (!envValue.empty())
-    {
-      // The whole string must be a number: a partially parsed value would
-      // silently select a different correction.
-      std::istringstream ss(envValue);
-      double             offsetDeg = 0;
-      if (!(ss >> offsetDeg) || !(ss >> std::ws).eof())
-      {
-        THROW_EXCEPTION_FMT(
-            "Invalid value of MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG: '%s'", envValue.c_str());
-      }
-      VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(offsetDeg);
-      source                = "environment";
-    }
-    ASSERT_(std::isfinite(VERTICAL_ANGLE_OFFSET));
-    MRPT_LOG_INFO_STREAM(
-        "vertical_angle_offset_deg=" << mrpt::RAD2DEG(VERTICAL_ANGLE_OFFSET)
-                                     << " (source: " << source << ")");
-  }
+    const std::string source = load_angle_deg(cfg, param, envName, defaultDeg, rad);
+    MRPT_LOG_INFO_STREAM(param << "=" << mrpt::RAD2DEG(rad) << " (source: " << source << ")");
+  };
+  loadAngle(
+      "vertical_angle_offset_deg", "MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG",
+      DEFAULT_VERTICAL_ANGLE_OFFSET_DEG, VERTICAL_ANGLE_OFFSET);
+  loadAngle(
+      "azimuth_correction_cos_deg", "MOLA_KITTI_AZIMUTH_CORRECTION_COS_DEG", 0.0,
+      AZIMUTH_CORRECTION_COS);
+  loadAngle(
+      "azimuth_correction_sin_deg", "MOLA_KITTI_AZIMUTH_CORRECTION_SIN_DEG", 0.0,
+      AZIMUTH_CORRECTION_SIN);
 
   for (unsigned int i = 0; i < 4; i++)
   {
@@ -586,6 +626,11 @@ void KittiOdometryDataset::load_lidar(timestep_t step) const
   // See:
   // "IMLS-SLAM: scan-to-model matching based on 3D data", JE Deschaud, 2018.
   //
+
+  if (AZIMUTH_CORRECTION_COS != 0 || AZIMUTH_CORRECTION_SIN != 0)
+  {
+    correct_azimuth(*obs->pointcloud, AZIMUTH_CORRECTION_COS, AZIMUTH_CORRECTION_SIN);
+  }
 
   // We need to "elevate" each point by this angle: VERTICAL_ANGLE_OFFSET
   if (VERTICAL_ANGLE_OFFSET != 0)
