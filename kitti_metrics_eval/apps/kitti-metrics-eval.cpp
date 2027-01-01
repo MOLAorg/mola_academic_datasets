@@ -29,6 +29,7 @@
  */
 
 #include <mrpt/containers/yaml.h>
+#include <mrpt/core/bits_math.h>
 #include <mrpt/core/exceptions.h>
 #include <mrpt/math/CMatrixFixed.h>
 #include <mrpt/poses/CPose3D.h>
@@ -55,6 +56,7 @@ struct Cli
   std::string      arg_override_gt_file   = "trajectory_gt.txt";
   bool             argSkipFigures         = false;
   bool             argResultInKittiFormat = false;
+  double           argYawCorrectionDeg    = -0.30;
 
   CLI::Option* optKittiBasedir;
   CLI::Option* optSavePathKittiFormat;
@@ -95,6 +97,15 @@ struct Cli
         "--result-in-kitti-format", argResultInKittiFormat,
         "Use to read solution trajectory files in KITTI (4*3 elements per row) "
         "format instead of in TUM format");
+
+    cmd.add_option(
+           "--yaw-correction", argYawCorrectionDeg,
+           "KITTI sequences with results in TUM format only: a second overall "
+           "error is also reported, after turning the motion in the LiDAR frame "
+           "by this angle [degrees], to correct the yaw error of the published "
+           "calibration between the GPS/INS and the LiDAR. The default was fitted "
+           "to the ground truth of sequences 00 to 10. Use 0 to disable it.")
+        ->capture_default_str();
   }
 };
 
@@ -162,6 +173,44 @@ static void parse_calib_line(const std::string& line, Eigen::Matrix<double, 3, 4
     }
   MRPT_TRY_END
 }
+
+/// Returns the pose of camera 0 with respect to the LiDAR, from a KITTI calibration file.
+static mrpt::poses::CPose3D loadCam0Pose(const std::string& calib_file)
+{
+  auto calib = mrpt::containers::yaml::FromFile(calib_file);
+  ASSERT_(calib.has("Tr"));
+
+  // "Tr" is the pose of the LiDAR with respect to camera 0:
+  Eigen::Matrix<double, 3, 4> Tr;
+  parse_calib_line(calib["Tr"].as<std::string>(), Tr);
+
+  auto Trh              = mrpt::math::CMatrixDouble44::Identity();
+  Trh.block<3, 4>(0, 0) = Tr;
+
+  return mrpt::poses::CPose3D(mrpt::math::CMatrixDouble44(Trh.inverse()));
+}
+
+/** Turns the motion, as seen in the LiDAR frame, by a constant yaw [radians].
+ * \param poses Poses of camera 0 with respect to the first one.
+ */
+static std::vector<Matrix> correctCalibrationYaw(
+    const std::vector<Matrix>& poses, const mrpt::poses::CPose3D& cam_pose0, double yaw)
+{
+  const auto rot        = mrpt::poses::CPose3D::FromYawPitchRoll(yaw, 0, 0);
+  const auto correction = (-cam_pose0) + rot + cam_pose0;
+
+  const Matrix T    = correction.getHomogeneousMatrix();
+  const Matrix Tinv = (-correction).getHomogeneousMatrix();
+
+  std::vector<Matrix> out;
+  out.reserve(poses.size());
+  for (const auto& p : poses)
+  {
+    out.emplace_back(T * p * Tinv);
+  }
+  return out;
+}
+
 std::vector<Matrix> loadPoses_tum_format(
     Cli& cli, const std::string& file_name, const std::string& calib_file, bool isGT)
 {
@@ -176,32 +225,12 @@ std::vector<Matrix> loadPoses_tum_format(
   // Transform poses: the file are poses of the vehicle (in Kitti datasets,
   // the reference is the Velodyne), but the GT files are given for the cam0!
 
-  // Transform them:
-
   // Velodyne is the (0,0,0) of the vehicle.
-  // image_0 pose wrt velo is "Tr":
-  // From calibration files:
-
   auto cam_pose0 = mrpt::poses::CPose3D::Identity();
 
   if (!calib_file.empty())
   {
-    auto calib = mrpt::containers::yaml::FromFile(calib_file);
-    ASSERT_(calib.has("Tr"));
-
-    Eigen::Matrix<double, 3, 4> Tr;
-    parse_calib_line(calib["Tr"].as<std::string>(), Tr);
-
-    auto Trh              = mrpt::math::CMatrixDouble44::Identity();
-    Trh.block<3, 4>(0, 0) = Tr;
-
-    // std::cout << "Original Trh= (velo wrt cam_0) \n" << Trh << "\n";
-    // Inverse:
-    Trh = Trh.inverse();
-    // std::cout << "Inverted Trh= (cam_0 wrt velo) \n" << Trh << "\n";
-
-    // Camera 0:
-    cam_pose0 = mrpt::poses::CPose3D(Trh);
+    cam_pose0 = loadCam0Pose(calib_file);
   }
 
   std::vector<Matrix> poses;
@@ -711,7 +740,9 @@ void plotErrorPlots(Cli& cli, string dir, const char* prefix)
   }
 }
 
-void saveStats(vector<errors> err, string dir)
+void saveStats(
+    vector<errors> err, string dir, const string& file_name = "stats.txt",
+    const string& title = "Overall error")
 {
   float t_err = 0;
   float r_err = 0;
@@ -726,17 +757,20 @@ void saveStats(vector<errors> err, string dir)
   }
 
   // open file
-  printf(" === Saving stats to: %s\n", (dir + "/stats.txt").c_str());
-  FILE* fp = fopen((dir + "/stats.txt").c_str(), "w");
+  const string file_path = dir + "/" + file_name;
+  printf(" === Saving stats to: %s\n", file_path.c_str());
+  FILE* fp = fopen(file_path.c_str(), "w");
+  ASSERTMSG_(fp, mrpt::format("Could not open for writing: %s", file_path.c_str()));
 
   // save errors
   float num = err.size();
-  fprintf(fp, "%% Overall error: trans_error (percent)  rot_error\n");
+  fprintf(fp, "%% %s: trans_error (percent)  rot_error\n", title.c_str());
   fprintf(fp, "%f  %f\n", 100 * t_err / num, r_err / num);
 
   printf(
-      "%% Overall error: trans_error(%%)  rot_error(rad/m) "
-      "rot_error(deg/100m)\n");
+      "%% %s: trans_error(%%)  rot_error(rad/m) "
+      "rot_error(deg/100m)\n",
+      title.c_str());
   printf("%f  %f %f\n", 100 * t_err / num, r_err / num, (180.0 / M_PI) * 100 * r_err / num);
 
   // close file
@@ -762,8 +796,9 @@ bool eval(Cli& cli)  // string result_sha,Mail* mail)
   if (!mrpt::system::directoryExists(plot_path_dir)) mrpt::system::createDirectory(plot_path_dir);
   if (!mrpt::system::directoryExists(plot_error_dir)) mrpt::system::createDirectory(plot_error_dir);
 
-  // total errors
+  // total errors, and the same with the yaw of the calibration corrected
   vector<errors> total_err;
+  vector<errors> total_err_yaw;
 
   struct InfoPerSeq
   {
@@ -867,6 +902,14 @@ bool eval(Cli& cli)  // string result_sha,Mail* mail)
     // add to total errors
     total_err.insert(total_err.end(), seq_err.begin(), seq_err.end());
 
+    if (seq.is_kitti && !cli.argResultInKittiFormat && cli.argYawCorrectionDeg != 0)
+    {
+      auto poses_result_yaw = correctCalibrationYaw(
+          poses_result, loadCam0Pose(seq.kitti_calib_file), mrpt::DEG2RAD(cli.argYawCorrectionDeg));
+      const auto seq_err_yaw = calcSequenceErrors(poses_gt, poses_result_yaw);
+      total_err_yaw.insert(total_err_yaw.end(), seq_err_yaw.begin(), seq_err_yaw.end());
+    }
+
     // for first half => plot trajectory and compute individual stats
     if (/*seq.kitti_seq_no <= 15 && */ !cli.argSkipFigures)
     {
@@ -889,6 +932,17 @@ bool eval(Cli& cli)  // string result_sha,Mail* mail)
     saveErrorPlots(total_err, plot_error_dir, prefix);
     plotErrorPlots(cli, plot_error_dir, prefix);
     saveStats(total_err, result_dir);
+  }
+  if (!total_err_yaw.empty())
+  {
+    printf(
+        "\nSecond result, with a yaw of %.2f deg that corrects the published calibration between "
+        "the GPS/INS and the LiDAR.\n"
+        "The default angle was fitted to the ground truth of sequences 00 to 10 "
+        "(arXiv:2612.47511): do not compare this result with others that use the published "
+        "calibration.\n",
+        cli.argYawCorrectionDeg);
+    saveStats(total_err_yaw, result_dir, "stats_yaw_corrected.txt", "Error with the yaw corrected");
   }
 
   // success

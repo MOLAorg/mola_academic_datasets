@@ -141,13 +141,23 @@ void run_all(const fs::path& root)
     set_env(name, "");
   }
 
-  // Defaults: the azimuth is not corrected.
-  check(root, "", {mola::KittiOdometryDataset::DEFAULT_VERTICAL_ANGLE_OFFSET_DEG, 0, 0});
+  constexpr double DEFAULT_ELEVATION =
+      mola::KittiOdometryDataset::DEFAULT_VERTICAL_ANGLE_OFFSET_DEG;
+  constexpr double DEFAULT_COS = mola::KittiOdometryDataset::DEFAULT_AZIMUTH_CORRECTION_COS_DEG;
+
+  // Defaults: both the elevation and the azimuth are corrected.
+  ASSERT_(DEFAULT_COS != 0);
+  check(root, "", {DEFAULT_ELEVATION, DEFAULT_COS, 0});
   // Points as recorded:
-  check(root, "  vertical_angle_offset_deg: 0\n", {0, 0, 0});
+  check(root, "  vertical_angle_offset_deg: 0\n  azimuth_correction_cos_deg: 0\n", {0, 0, 0});
   // Each term alone, and all together (large values, to see any error in the formula):
   check(root, "  vertical_angle_offset_deg: 0\n  azimuth_correction_cos_deg: 1.5\n", {0, 1.5, 0});
-  check(root, "  vertical_angle_offset_deg: 0\n  azimuth_correction_sin_deg: -2\n", {0, 0, -2});
+  check(
+      root,
+      "  vertical_angle_offset_deg: 0\n"
+      "  azimuth_correction_cos_deg: 0\n"
+      "  azimuth_correction_sin_deg: -2\n",
+      {0, 0, -2});
   const std::string all =
       "  vertical_angle_offset_deg: 0.5\n"
       "  azimuth_correction_cos_deg: 1.5\n"
@@ -155,6 +165,8 @@ void run_all(const fs::path& root)
   check(root, all, {0.5, 1.5, -2});
 
   // Environment variables, and the precedence of the parameters over them:
+  set_env(ENV_COS, "0");
+  check(root, "", {DEFAULT_ELEVATION, 0, 0});
   set_env(ENV_ELEVATION, "0.1");
   set_env(ENV_COS, "0.7");
   set_env(ENV_SIN, "0.3");

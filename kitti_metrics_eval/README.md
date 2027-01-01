@@ -37,6 +37,7 @@ Original source code notice:
 
 Basically, this CLI program can be used for evaluating the [KITTI metrics](https://www.cvlibs.net/datasets/kitti/) in two ways:
 - To **estimated trajectories of the KITTI odometry sequences**, stored in the [TUM format](https://github.com/MichaelGrupp/evo/wiki/Formats#tum---tum-rgb-d-dataset-trajectory-format) (unlike the original KITTI dev kit, which uses the [kitti format](https://github.com/MichaelGrupp/evo/wiki/Formats#kitti---kitti-dataset-pose-format)). In this case, the program reads the **ground truth sequences** and the **calibration files** from a user's local copy of the KITTI dataset. Calibration data is used to first transform the user's input trajectory to the `cam0` frame, in which the KITTI ground truth paths are given.
+  A **second result** is also reported (and saved to `stats_yaw_corrected.txt`), with the yaw of the published calibration between the GPS/INS and the LiDAR corrected, see [below](#the-second-result-yaw-of-the-calibration).
 - To **any other pair of trajectory files** for other datasets, i.e. a ground truth and an estimated trajectory file.
 
 ```bash
@@ -68,6 +69,10 @@ Where:
 
    -r <result.txt>,  --result-tum-path <result.txt>
      (required)  File to evaluate, in TUM format
+
+   --yaw-correction <-0.30>
+     Yaw [degrees] for the second result of KITTI sequences. Use 0 to
+     disable it.
 
    -k <>,  --kitti-basedir <>
      Path to the kitti datasets. Overrides to the default, which is reading
@@ -103,6 +108,18 @@ Expected tree layout under the `kitti_dataset` directory:
 ├── poses
 └── sequences
 ```
+
+#### The second result: yaw of the calibration
+
+The published calibration between the GPS/INS and the LiDAR of KITTI has an error of about 0.3
+degrees in yaw (see [arXiv:2612.47511](https://arxiv.org/abs/2612.47511)). The KITTI metrics do not
+align the trajectories, so this constant angle alone adds up to 0.5% of translation error.
+
+- The **first result** uses the published calibration: it is the one to compare with other works and
+  with the KITTI table.
+- The **second result** turns the motion in the LiDAR frame by -0.30 degrees. It is closer to the
+  actual error of the odometry, but the angle was fitted to the ground truth of sequences 00 to 10,
+  so do not compare it with results that use the published calibration.
 
 ### Evaluate the KITTI metrics on another dataset
 
