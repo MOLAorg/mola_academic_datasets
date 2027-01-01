@@ -55,6 +55,8 @@ kitti_metrics_eval/            # KITTI benchmark evaluation CLI tools
 - Key class: `Kitti360Dataset`
 - Same LiDAR elevation correction as KITTI: param `vertical_angle_offset_deg`, else env
   `MOLA_KITTI360_VERTICAL_ANGLE_OFFSET_DEG`, else 0.205 deg
+- Same LiDAR azimuth correction as KITTI, but **enabled by default**: same params, else env
+  `MOLA_KITTI360_AZIMUTH_CORRECTION_{COS,SIN}_DEG`, else 0.0334 and 0 deg
 
 ### `mola_input_euroc_dataset`
 - Reads EuRoC MAV sequences (stereo camera, IMU)
