@@ -45,10 +45,11 @@ kitti_metrics_eval/            # KITTI benchmark evaluation CLI tools
 - Reads KITTI odometry sequences (velodyne, stereo camera, ground-truth poses)
 - Key class: `KittiOdometryDataset` in `include/mola_input_kitti_dataset/`
 - LiDAR elevation correction angle: param `vertical_angle_offset_deg`, else env
-  `MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG`, else 0.205 deg (`0` = points as recorded)
+  `MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG`, else 0.205 deg
 - LiDAR azimuth correction `C*cos(az) + S*sin(az)`: params
   `azimuth_correction_cos_deg` / `azimuth_correction_sin_deg`, else env
   `MOLA_KITTI_AZIMUTH_CORRECTION_{COS,SIN}_DEG`, else 0.0334 and 0 deg
+- Points as recorded: set the elevation and both azimuth terms to `0`
 
 ### `mola_input_kitti360_dataset`
 - Reads KITTI-360 sequences (panoramic LiDAR, cameras, IMU, GPS)
@@ -73,8 +74,9 @@ kitti_metrics_eval/            # KITTI benchmark evaluation CLI tools
 ### `kitti_metrics_eval`
 - CLI tool for computing KITTI odometry metrics (translation/rotation errors)
 - Input: estimated trajectory + ground-truth poses
-- KITTI sequences: two results, with the published calibration (`stats.txt`) and with its yaw
-  error corrected (`stats_yaw_corrected.txt`, `--yaw-correction`)
+- KITTI sequences with results in TUM format: two results, with the published calibration
+  (`stats.txt`) and with its yaw error corrected (`stats_yaw_corrected.txt`, unless
+  `--yaw-correction 0`). Any other input: only the first one
 
 ---
 
