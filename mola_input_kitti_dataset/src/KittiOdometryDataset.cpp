@@ -207,8 +207,8 @@ void KittiOdometryDataset::initialize_rds(const Yaml& c)
       "vertical_angle_offset_deg", "MOLA_KITTI_VERTICAL_ANGLE_OFFSET_DEG",
       DEFAULT_VERTICAL_ANGLE_OFFSET_DEG, VERTICAL_ANGLE_OFFSET);
   loadAngle(
-      "azimuth_correction_cos_deg", "MOLA_KITTI_AZIMUTH_CORRECTION_COS_DEG", 0.0,
-      AZIMUTH_CORRECTION_COS);
+      "azimuth_correction_cos_deg", "MOLA_KITTI_AZIMUTH_CORRECTION_COS_DEG",
+      DEFAULT_AZIMUTH_CORRECTION_COS_DEG, AZIMUTH_CORRECTION_COS);
   loadAngle(
       "azimuth_correction_sin_deg", "MOLA_KITTI_AZIMUTH_CORRECTION_SIN_DEG", 0.0,
       AZIMUTH_CORRECTION_SIN);

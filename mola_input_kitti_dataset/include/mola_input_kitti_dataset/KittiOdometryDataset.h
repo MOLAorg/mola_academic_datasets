@@ -99,19 +99,28 @@ namespace mola
  *   useful for applications that build this module configuration internally.
  * - The default, 0.205 degrees.
  *
- * Use `0` to get the points as recorded. An environment value that is not a
+ * Use `0` to disable this correction. An environment value that is not a
  * number is an error. The value in use and its source are logged at
  * initialization as `vertical_angle_offset_deg=<value> (source:
  * default|environment|yaml)`; the source is `member` if the public member was
  * changed before initialization and none of the above is given.
  *
- * The azimuth of the points can be corrected too, for an encoder error that
- * repeats once per turn: `azimuth += C*cos(azimuth) + S*sin(azimuth)`. It is
- * disabled by default (both terms are zero). The terms are set in the same way:
+ * The azimuth of the points is corrected too, for an encoder error of this
+ * sensor that repeats once per turn:
+ * `azimuth += C*cos(azimuth) + S*sin(azimuth)`. See arXiv:2612.47511.
+ * The terms are set in the same way:
  * - `C`: parameter `azimuth_correction_cos_deg`, or environment variable
- *   `MOLA_KITTI_AZIMUTH_CORRECTION_COS_DEG` [degrees].
+ *   `MOLA_KITTI_AZIMUTH_CORRECTION_COS_DEG` [degrees]. Default: 0.0334.
  * - `S`: parameter `azimuth_correction_sin_deg`, or environment variable
- *   `MOLA_KITTI_AZIMUTH_CORRECTION_SIN_DEG` [degrees].
+ *   `MOLA_KITTI_AZIMUTH_CORRECTION_SIN_DEG` [degrees]. Default: 0.
+ *
+ * Set the three angles to `0` to get the points as recorded.
+ *
+ * \note The published calibration between the GPS/INS and the LiDAR has an error
+ * of about 0.3 degrees in yaw, which partly hides the effect of the azimuth
+ * error in the translation metric of the KITTI benchmark. With the azimuth
+ * corrected, trajectories are more accurate but that metric may become worse,
+ * unless the yaw is corrected too: `kitti-metrics-eval` reports both results.
  *
  * \ingroup mola_input_kitti_dataset_grp */
 class KittiOdometryDataset : public RawDataSourceBase,
@@ -201,11 +210,16 @@ class KittiOdometryDataset : public RawDataSourceBase,
    */
   double VERTICAL_ANGLE_OFFSET = mrpt::DEG2RAD(DEFAULT_VERTICAL_ANGLE_OFFSET_DEG);
 
+  /** Default of the `azimuth_correction_cos_deg` parameter [degrees]. See:
+   *  arXiv:2612.47511.
+   */
+  static constexpr double DEFAULT_AZIMUTH_CORRECTION_COS_DEG = 0.0334;
+
   /** Terms [radians] of the azimuth correction, `C*cos(az) + S*sin(az)`.
    * initialize() sets them from the parameters or the environment variables
    * described above, if present. They may also be overwritten afterwards.
    */
-  double AZIMUTH_CORRECTION_COS = 0;
+  double AZIMUTH_CORRECTION_COS = mrpt::DEG2RAD(DEFAULT_AZIMUTH_CORRECTION_COS_DEG);
   double AZIMUTH_CORRECTION_SIN = 0;
 
  protected:
