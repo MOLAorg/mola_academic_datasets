@@ -80,10 +80,17 @@ struct Cli
         "cam0 frame and save the path to a TXT file in the format expected by "
         "KITTI dev kit.");
 
+    // Leading zeros are removed, or "08" and "09" would be parsed as invalid octal numbers.
     cmd.add_option(
-        "-s,--sequence", arg_seq,
-        "The sequence number of the path{s} file{s} to evaluate, used to find "
-        "out GT and calibration files for the Kitti dataset.");
+           "-s,--sequence", arg_seq,
+           "The sequence number of the path{s} file{s} to evaluate, used to find "
+           "out GT and calibration files for the Kitti dataset.")
+        ->transform(
+            [](const std::string& str)
+            {
+              const auto pos = str.find_first_not_of('0');
+              return pos == std::string::npos ? std::string("0") : str.substr(pos);
+            });
 
     optOverrideGtFile = cmd.add_option(
         "--gt-tum-path", arg_override_gt_file,
